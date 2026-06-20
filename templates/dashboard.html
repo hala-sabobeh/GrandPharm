@@ -1,0 +1,233 @@
+{% extends 'base_manager.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}System Overview{% endblock %}
+
+{% block xstyle %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+#branch-map{height:340px;border-radius:10px;z-index:1}
+.map-legend{display:flex;align-items:center;gap:1rem;margin-top:.75rem;font-size:.75rem;color:var(--text2)}
+.map-legend-item{display:flex;align-items:center;gap:.35rem}
+.map-dot{width:10px;height:10px;border-radius:50%}
+.branch-popup h4{font-size:.85rem;font-weight:700;color:var(--navy);margin-bottom:.35rem}
+.branch-popup p{font-size:.75rem;color:var(--text2);margin-bottom:.15rem}
+.branch-popup .bp-stat{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;margin-top:.5rem}
+.branch-popup .bp-s{background:#f4f7fb;border-radius:5px;padding:.3rem .5rem;text-align:center}
+.branch-popup .bp-sv{font-size:.82rem;font-weight:700;color:var(--teal)}
+.branch-popup .bp-sl{font-size:.65rem;color:var(--text3)}
+.trend-chart{display:flex;align-items:flex-end;gap:4px;height:60px;padding:.5rem 0}
+.trend-bar{flex:1;border-radius:3px 3px 0 0;background:linear-gradient(to top,var(--teal),var(--teal-light));min-width:4px;transition:all .3s;cursor:pointer;position:relative}
+.trend-bar:hover{opacity:.8}
+.trend-bar::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--navy);color:white;font-size:.65rem;padding:.2rem .4rem;border-radius:4px;white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}
+.trend-bar:hover::after{opacity:1}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="stat-grid" id="stat-grid"></div>
+
+<div class="grid2" style="margin-bottom:1.25rem">
+  <!-- Branch Map -->
+  <div class="card" style="grid-column:1/-1">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Branch Network — Geographic Overview</div>
+        <div class="card-subtitle">All active pharmacy locations across Palestine</div>
+      </div>
+      <a href="/branches" class="btn btn-secondary btn-sm">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+        Manage Branches
+      </a>
+    </div>
+    <div id="branch-map"></div>
+    <div class="map-legend">
+      <div class="map-legend-item"><div class="map-dot" style="background:#0d7c6e"></div>Active Branch</div>
+      <div class="map-legend-item"><div class="map-dot" style="background:#d97706"></div>Low Stock Branch</div>
+      <div class="map-legend-item"><div class="map-dot" style="background:#e53e3e"></div>Critical Attention</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid2" style="margin-bottom:1.25rem">
+  <!-- Recent Orders -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Recent Orders</div><div class="card-subtitle">Latest 10 transactions</div></div>
+      <a href="/orders" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>#</th><th>Customer</th><th>Branch</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody id="recent-orders"></tbody></table>
+    </div>
+  </div>
+
+  <!-- Alerts + Revenue Trend -->
+  <div style="display:flex;flex-direction:column;gap:1.25rem">
+    <div class="card" style="flex:1">
+      <div class="card-header">
+        <div><div class="card-title">Clinical Alerts</div><div class="card-subtitle">Requires attention</div></div>
+      </div>
+      <div id="alerts-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div><div class="card-title">Revenue Trend</div><div class="card-subtitle">Last 12 months</div></div>
+      </div>
+      <div class="trend-chart" id="trend-chart"></div>
+      <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--text3);margin-top:.25rem" id="trend-labels"></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid2">
+  <!-- Top Products -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Top Products by Revenue</div></div>
+      <a href="/products" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Rank</th><th>Product</th><th>Units</th><th>Revenue</th></tr></thead>
+      <tbody id="top-products"></tbody></table>
+    </div>
+  </div>
+  <!-- Branch Performance -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Branch Performance</div><div class="card-subtitle">3-month revenue</div></div>
+    </div>
+    <div id="branch-perf"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+async function loadStats(){
+  const s=await api('/api/reports/summary');
+  const cards=[
+    {label:'Total Products',val:s.products,sub:'In catalog',color:'var(--teal)',icon:'<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>'},
+    {label:'Total Customers',val:s.customers,sub:'Registered patients',color:'#3b82f6',icon:'<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>'},
+    {label:'Branches',val:s.branches,sub:'Active locations',color:'#7c3aed',icon:'<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>'},
+    {label:'Total Orders',val:s.orders,sub:'Completed transactions',color:'#0ea5e9',icon:'<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>'},
+    {label:'Revenue (30d)',val:'₪'+parseFloat(s.revenue).toFixed(0),sub:'Monthly performance',color:'var(--green)',icon:'<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>'},
+    {label:'Low Stock Items',val:s.lowStock,sub:s.lowStock>0?'Needs restocking':'All adequate',color:s.lowStock>0?'var(--amber)':'var(--green)',icon:'<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>'},
+    {label:'Expiring Soon',val:s.expiring,sub:'Within 30 days',color:s.expiring>0?'var(--red)':'var(--green)',icon:'<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'},
+  ];
+  document.getElementById('stat-grid').innerHTML=cards.map(c=>`
+    <div class="stat-card">
+      <div class="stat-card-accent" style="background:${c.color}"></div>
+      <div class="stat-icon" style="background:${c.color}18;color:${c.color}">${c.icon}</div>
+      <div class="stat-val">${c.val}</div>
+      <div class="stat-label">${c.label}</div>
+      <div class="stat-change" style="color:${c.color}">${c.sub}</div>
+    </div>`).join('');
+}
+
+async function loadMap(){
+  const branches=await api('/api/branches/map');
+  const map=L.map('branch-map',{zoomControl:true,attributionControl:false});
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:18}).addTo(map);
+
+  const validBranches=branches.filter(b=>b.Latitude&&b.Longitude);
+  if(!validBranches.length){map.setView([31.95,35.23],8);return}
+
+  const bounds=[];
+  validBranches.forEach(b=>{
+    bounds.push([parseFloat(b.Latitude),parseFloat(b.Longitude)]);
+    const hasLow=parseFloat(b.TotalStock||0)<50;
+    const color=hasLow?'#d97706':'#0d7c6e';
+    const marker=L.circleMarker([parseFloat(b.Latitude),parseFloat(b.Longitude)],{
+      radius:10,fillColor:color,color:'white',weight:2.5,opacity:1,fillOpacity:.85
+    }).addTo(map);
+
+    marker.bindPopup(`
+      <div class="branch-popup" style="min-width:200px">
+        <h4>${b.Location}</h4>
+        <p style="color:#4a6080">${b.Phone||'—'}</p>
+        <p>Manager: <strong>${b.ManagerName||'Not assigned'}</strong></p>
+        <div class="bp-stat">
+          <div class="bp-s"><div class="bp-sv">${b.PharmacistCount||0}</div><div class="bp-sl">Pharmacists</div></div>
+          <div class="bp-s"><div class="bp-sv">${b.TotalStock||0}</div><div class="bp-sl">Stock Units</div></div>
+          <div class="bp-s"><div class="bp-sv">${b.TotalOrders||0}</div><div class="bp-sl">Orders</div></div>
+          <div class="bp-s"><div class="bp-sv" style="font-size:.72rem">₪${parseFloat(b.TotalRevenue||0).toFixed(0)}</div><div class="bp-sl">Revenue</div></div>
+        </div>
+      </div>`,{maxWidth:260}
+    );
+  });
+  if(bounds.length)map.fitBounds(bounds,{padding:[40,40]});
+}
+
+async function loadRecentOrders(){
+  const orders=await api('/api/orders/recent');
+  const el=document.getElementById('recent-orders');
+  if(!orders.length){el.innerHTML='<tr><td colspan="5" style="text-align:center;padding:1.5rem;color:var(--text3)">No orders yet</td></tr>';return}
+  el.innerHTML=orders.map(o=>`<tr>
+    <td><strong>#${o.OrderID}</strong></td>
+    <td>${o.CustomerName||'Walk-in'}</td>
+    <td style="font-size:.78rem;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.BranchName||'—'}</td>
+    <td style="font-weight:700;color:var(--teal)">₪${parseFloat(o.Total||0).toFixed(2)}</td>
+    <td><span class="badge ${o.Status==='Completed'?'badge-green':o.Status==='Cancelled'?'badge-red':'badge-amber'}">${o.Status}</span></td>
+  </tr>`).join('');
+}
+
+async function loadAlerts(){
+  const [low,exp]=await Promise.all([api('/api/reports/lowstock'),api('/api/reports/expiring')]);
+  const el=document.getElementById('alerts-list');
+  const items=[];
+  exp.slice(0,4).forEach(r=>{
+    const days=Math.floor((new Date(r.Expiry)-new Date())/86400000);
+    items.push(`<div class="alert-item danger"><div class="alert-dot"></div><div class="alert-label">${r.Name}</div><div class="alert-val" style="color:var(--red)">${days}d left</div></div>`);
+  });
+  low.slice(0,4).forEach(r=>{
+    items.push(`<div class="alert-item warning"><div class="alert-dot"></div><div class="alert-label">${r.Name}</div><div class="alert-val" style="color:var(--amber)">${r.TotalStock} units</div></div>`);
+  });
+  el.innerHTML=items.length?items.join(''):'<div style="text-align:center;padding:1.5rem;color:var(--green);font-size:.845rem">No alerts — all products are adequately stocked and within date.</div>';
+}
+
+async function loadTrend(){
+  const data=await api('/api/reports/trends');
+  if(!data.length)return;
+  const max=Math.max(...data.map(d=>parseFloat(d.Revenue||0)));
+  const chart=document.getElementById('trend-chart');
+  const labels=document.getElementById('trend-labels');
+  chart.innerHTML=data.map(d=>{
+    const h=max>0?Math.max(8,(parseFloat(d.Revenue||0)/max)*100):8;
+    const tip=`${d.Month}: ₪${parseFloat(d.Revenue||0).toFixed(0)} (${d.Orders} orders)`;
+    return`<div class="trend-bar" style="height:${h}%" data-tip="${tip}" title="${tip}"></div>`;
+  }).join('');
+  labels.innerHTML=data.map(d=>`<span>${d.Month?.split('-')[1]||''}</span>`).join('');
+}
+
+async function loadTopProducts(){
+  const data=await api('/api/reports/top_products');
+  const el=document.getElementById('top-products');
+  const ranks=['1st','2nd','3rd'];
+  el.innerHTML=data.length?data.slice(0,8).map((r,i)=>`<tr>
+    <td><span class="badge ${i<3?'badge-teal':'badge-navy'}">${ranks[i]||`#${i+1}`}</span></td>
+    <td><strong>${r.Name}</strong><div style="font-size:.72rem;color:var(--text3)">${r.Category||'—'}</div></td>
+    <td>${r.TotalSold||0} units</td>
+    <td style="font-weight:700;color:var(--teal)">₪${parseFloat(r.Revenue||0).toFixed(2)}</td>
+  </tr>`).join(''):'<tr><td colspan="4" style="text-align:center;padding:1.5rem;color:var(--text3)">No sales data yet</td></tr>';
+}
+
+async function loadBranchPerf(){
+  const data=await api('/api/reports/branch_perf');
+  const max=data.length?Math.max(...data.map(d=>parseFloat(d.Revenue||0))):1;
+  document.getElementById('branch-perf').innerHTML=data.length?data.map(d=>{
+    const pct=max>0?(parseFloat(d.Revenue||0)/max)*100:0;
+    return`<div style="margin-bottom:.85rem">
+      <div style="display:flex;justify-content:space-between;font-size:.78rem;margin-bottom:.3rem">
+        <span style="font-weight:500;color:var(--navy)">${d.Location}</span>
+        <span style="color:var(--teal);font-weight:600">₪${parseFloat(d.Revenue||0).toFixed(0)}</span>
+      </div>
+      <div class="progress-track"><div class="progress-bar" style="width:${pct}%;background:linear-gradient(90deg,var(--teal),var(--teal-light))"></div></div>
+      <div style="font-size:.68rem;color:var(--text3);margin-top:.2rem">${d.Orders} orders · ${d.Customers} customers</div>
+    </div>`}).join(''):'<div style="text-align:center;padding:1.5rem;color:var(--text3)">No branch data</div>';
+}
+
+Promise.all([loadStats(),loadMap(),loadRecentOrders(),loadAlerts(),loadTrend(),loadTopProducts(),loadBranchPerf()]);
+</script>
+{% endblock %}

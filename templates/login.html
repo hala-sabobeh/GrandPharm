@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GrandPharm — PMC Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+:root {
+  --gold:#c9a84c; --gold-light:#e2c47a; --gold-pale:rgba(201,168,76,.1);
+  --cream:#f8f4ee; --parchment:#f0e8d8;
+  --deep:#0f1923; --deep2:#162130; --deep3:#1e2f42;
+  --slate:#2a3f55; --blue-mid:#1a4a6b;
+  --white:#ffffff; --off:#f9f7f4;
+  --text:#1a1a2e; --text2:#4a5568; --text3:#8a9ab0;
+  --border:#e2d9cc; --shadow:0 40px 100px rgba(10,18,30,.55), 0 8px 30px rgba(10,18,30,.35);
+}
+html, body { min-height:100%; font-family:'Inter',sans-serif; background:var(--deep); overflow-x:hidden; }
+
+/* ── VIDEO ── */
+.vid { position:fixed; inset:0; z-index:0; background:#080f18; overflow:hidden; }
+.vid video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.18; pointer-events:none; }
+.vid::before {
+  content:''; position:absolute; inset:0; z-index:1;
+  background:
+    linear-gradient(180deg, rgba(8,15,24,.7) 0%, rgba(8,15,24,.1) 30%, rgba(8,15,24,.1) 70%, rgba(8,15,24,.75) 100%),
+    linear-gradient(105deg, rgba(8,15,24,.85) 0%, rgba(15,25,35,.5) 45%, rgba(8,15,24,.75) 100%);
+}
+.vid::after {
+  content:''; position:absolute; inset:0; z-index:2;
+  background:
+    radial-gradient(ellipse 60% 55% at 5%  25%,  rgba(201,168,76,.07) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 60% at 95% 75%,  rgba(26,74,107,.18) 0%, transparent 65%);
+}
+.grid-line {
+  position:absolute; inset:0; z-index:3;
+  background-image:linear-gradient(rgba(201,168,76,.025) 1px, transparent 1px),
+                   linear-gradient(90deg, rgba(201,168,76,.025) 1px, transparent 1px);
+  background-size:60px 60px;
+}
+
+/* ── PARTICLES ── */
+.pts { position:absolute; inset:0; z-index:3; overflow:hidden; }
+.pt {
+  position:absolute; border-radius:50%; opacity:0;
+  background:rgba(201,168,76,.6);
+  animation:ptup linear infinite;
+}
+@keyframes ptup {
+  0%   { opacity:0; transform:translateY(0); }
+  8%   { opacity:.7; }
+  92%  { opacity:.2; }
+  100% { opacity:0; transform:translateY(-105vh); }
+}
+
+/* ── ORBS ── */
+.orb { position:fixed; border-radius:50%; filter:blur(90px); pointer-events:none; z-index:4; }
+.o1 { width:550px; height:550px; background:radial-gradient(circle,rgba(201,168,76,.07) 0%,transparent 70%); top:-160px; left:-100px; animation:ob1 20s ease-in-out infinite; }
+.o2 { width:400px; height:400px; background:radial-gradient(circle,rgba(26,74,107,.12) 0%,transparent 70%); bottom:-80px; right:-60px; animation:ob2 24s ease-in-out infinite; }
+@keyframes ob1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(45px,-35px)} }
+@keyframes ob2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-35px,-20px)} }
+
+/* ── LAYOUT ── */
+.page {
+  position:relative; z-index:5; min-height:100vh;
+  display:grid; grid-template-columns:1fr 500px 1fr;
+  align-items:center; padding:2.5rem 2rem;
+}
+.left { grid-column:1; padding:0 1.5rem 0 2.5rem; }
+.center { grid-column:2; display:flex; flex-direction:column; align-items:center; }
+.right { grid-column:3; }
+
+/* ── LEFT PANEL ── */
+.left-badge {
+  display:inline-flex; align-items:center; gap:.5rem;
+  background:rgba(201,168,76,.12); border:1px solid rgba(201,168,76,.25);
+  border-radius:30px; padding:.35rem .85rem; margin-bottom:1.5rem;
+  font-size:.67rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em;
+  color:var(--gold-light);
+}
+.left-badge::before { content:''; width:6px; height:6px; border-radius:50%; background:var(--gold); box-shadow:0 0 8px var(--gold); }
+.left-title {
+  font-family:'Cormorant Garamond',serif; font-size:clamp(1.8rem,2.8vw,2.8rem);
+  font-weight:700; line-height:1.2; color:white; margin-bottom:1.2rem;
+}
+.left-title em { color:var(--gold-light); font-style:italic; }
+.left-desc { font-size:.84rem; color:rgba(255,255,255,.38); line-height:1.75; max-width:290px; margin-bottom:2rem; }
+.feat { display:flex; flex-direction:column; gap:.65rem; }
+.fi-row { display:flex; align-items:center; gap:.75rem; }
+.fi-dot { width:5px; height:5px; border-radius:50%; background:var(--gold); flex-shrink:0; box-shadow:0 0 7px rgba(201,168,76,.7); }
+.fi-text { font-size:.79rem; color:rgba(255,255,255,.42); }
+.divider-line {
+  width:40px; height:1px; margin:2rem 0;
+  background:linear-gradient(90deg,rgba(201,168,76,.5),transparent);
+}
+.trust {
+  display:flex; gap:1.5rem;
+}
+.trust-item { display:flex; flex-direction:column; }
+.trust-num { font-family:'Cormorant Garamond',serif; font-size:1.5rem; font-weight:700; color:var(--gold-light); line-height:1; }
+.trust-lbl { font-size:.62rem; color:rgba(255,255,255,.3); text-transform:uppercase; letter-spacing:.08em; margin-top:.2rem; }
+
+/* ── BRAND ── */
+.brand {
+  display:flex; align-items:center; gap:12px; margin-bottom:1.8rem;
+}
+.brand-ico {
+  width:46px; height:46px; border-radius:13px;
+  background:linear-gradient(135deg,rgba(201,168,76,.2),rgba(201,168,76,.05));
+  border:1px solid rgba(201,168,76,.35);
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 0 20px rgba(201,168,76,.15), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.brand-ico svg { width:22px; height:22px; fill:none; stroke:var(--gold-light); stroke-width:2; stroke-linecap:round; }
+.brand-words { display:flex; flex-direction:column; }
+.brand-name { font-family:'Cormorant Garamond',serif; font-size:1.45rem; font-weight:700; color:white; line-height:1; }
+.brand-name em { color:var(--gold-light); font-style:normal; }
+.brand-sub { font-size:.58rem; color:rgba(255,255,255,.25); text-transform:uppercase; letter-spacing:.13em; margin-top:.22rem; }
+
+/* ── CARD ── */
+.card {
+  width:100%; background:rgba(252,250,247,.975);
+  border-radius:24px; overflow:hidden;
+  box-shadow:var(--shadow);
+  border:1px solid rgba(255,255,255,.1);
+  animation:rise .5s cubic-bezier(.22,1,.36,1);
+}
+@keyframes rise { from{opacity:0;transform:translateY(30px) scale(.97)} to{opacity:1;transform:none} }
+
+/* card top bar */
+.card-bar {
+  height:3px;
+  background:linear-gradient(90deg, var(--gold) 0%, var(--gold-light) 50%, transparent 100%);
+}
+
+/* card head */
+.card-head {
+  background:linear-gradient(130deg, #0f1923 0%, #162130 55%, #1a2d42 100%);
+  padding:1.55rem 1.9rem 1.4rem; position:relative; overflow:hidden;
+}
+.card-head::before {
+  content:''; position:absolute; top:-70px; right:-50px;
+  width:200px; height:200px; border-radius:50%;
+  background:rgba(201,168,76,.06);
+}
+.card-head::after {
+  content:''; position:absolute; bottom:-60px; left:-40px;
+  width:150px; height:150px; border-radius:50%;
+  background:rgba(26,74,107,.1);
+}
+.head-accent { width:28px; height:2px; border-radius:1px; background:var(--gold); margin-bottom:.65rem; position:relative; z-index:1; }
+.head-title {
+  font-family:'Cormorant Garamond',serif; font-size:1.3rem; font-weight:700;
+  color:white; position:relative; z-index:1; margin-bottom:.2rem;
+}
+.head-sub { font-size:.77rem; color:rgba(255,255,255,.38); position:relative; z-index:1; }
+
+/* tabs */
+.tabs {
+  display:flex; background:#f5f2ee;
+  border-bottom:1px solid var(--border);
+  padding:0 1.9rem;
+}
+.tab {
+  flex:1; padding:.78rem .5rem; text-align:center;
+  font-size:.82rem; font-weight:500; cursor:pointer;
+  color:var(--text3); border:none; background:none;
+  font-family:'Inter',sans-serif;
+  border-bottom:2px solid transparent; margin-bottom:-1px;
+  transition:all .18s;
+}
+.tab.on { color:var(--gold); border-bottom-color:var(--gold); font-weight:600; }
+.tab:hover:not(.on) { color:var(--text2); }
+
+/* flashes */
+.flashes { padding:.8rem 1.9rem 0; }
+.flash {
+  display:flex; align-items:center; gap:.5rem;
+  padding:.62rem .85rem; border-radius:9px; margin-bottom:.4rem;
+  font-size:.8rem; font-weight:500;
+}
+.flash svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; flex-shrink:0; }
+.flash.danger  { background:#fff5f5; border:1px solid #fed7d7; color:#c53030; }
+.flash.success { background:#f0fff8; border:1px solid #b2f0d4; color:#276749; }
+.flash.info    { background:var(--gold-pale); border:1px solid rgba(201,168,76,.3); color:#8a6d1c; }
+
+/* form body */
+.fbody { padding:1.5rem 1.9rem 1.75rem; max-height:62vh; overflow-y:auto; }
+.fbody::-webkit-scrollbar { width:3px; }
+.fbody::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+/* role selector */
+.sect-lbl { font-size:.67rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--text3); margin-bottom:.5rem; display:block; }
+.roles { display:grid; grid-template-columns:1fr 1fr; gap:.55rem; margin-bottom:1.3rem; }
+.rc input { display:none; }
+.rc label {
+  display:flex; align-items:center; gap:.7rem; padding:.75rem .9rem;
+  border:1.5px solid var(--border); border-radius:12px;
+  cursor:pointer; transition:all .2s; background:var(--off); position:relative; overflow:hidden;
+}
+.rc label:hover { border-color:rgba(201,168,76,.45); }
+.rc input:checked + label {
+  border-color:var(--gold); background:rgba(201,168,76,.07);
+  box-shadow:0 0 0 3px rgba(201,168,76,.12);
+}
+.ri {
+  width:32px; height:32px; border-radius:9px; background:white; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 1px 5px rgba(0,0,0,.07); transition:all .2s;
+}
+.rc input:checked + label .ri { background:linear-gradient(135deg,var(--gold),var(--gold-light)); box-shadow:0 3px 12px rgba(201,168,76,.4); }
+.ri svg { width:14px; height:14px; fill:none; stroke:var(--gold); stroke-width:2; stroke-linecap:round; transition:stroke .2s; }
+.rc input:checked + label .ri svg { stroke:white; }
+.rtext .rn { display:block; font-size:.81rem; font-weight:600; color:var(--text); }
+.rtext .rd { display:block; font-size:.69rem; color:var(--text3); margin-top:.06rem; }
+
+/* fields */
+.fg { margin-bottom:.78rem; }
+.fg > label { display:block; font-size:.73rem; font-weight:600; color:var(--text2); margin-bottom:.26rem; }
+.fw { position:relative; }
+.fic { position:absolute; left:.78rem; top:50%; transform:translateY(-50%); width:15px; height:15px; fill:none; stroke:var(--text3); stroke-width:2; stroke-linecap:round; pointer-events:none; }
+.fi {
+  width:100%; padding:.65rem .9rem .65rem 2.35rem;
+  border:1.5px solid var(--border); border-radius:10px;
+  font-family:'Inter',sans-serif; font-size:.85rem; color:var(--text);
+  background:white; outline:none; transition:all .2s;
+}
+.fi:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,168,76,.12); }
+.fi::placeholder { color:var(--text3); }
+.fi-plain { padding-left:.9rem; }
+.grow { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; }
+.sdiv { display:flex; align-items:center; gap:.55rem; margin:.75rem 0 .65rem; font-size:.66rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--text3); }
+.sdiv::before,.sdiv::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* submit */
+.btn {
+  width:100%; padding:.82rem; margin-top:.3rem;
+  background:linear-gradient(135deg, #a8852a, var(--gold), var(--gold-light));
+  color:white; border:none; border-radius:11px;
+  font-family:'Inter',sans-serif; font-size:.87rem; font-weight:600;
+  cursor:pointer; transition:all .22s;
+  box-shadow:0 4px 20px rgba(201,168,76,.35);
+  display:flex; align-items:center; justify-content:center; gap:.5rem;
+  position:relative; overflow:hidden; letter-spacing:.01em;
+}
+.btn::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,.14),transparent); pointer-events:none; }
+.btn svg { width:15px; height:15px; fill:none; stroke:white; stroke-width:2.2; stroke-linecap:round; transition:transform .2s; }
+.btn:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(201,168,76,.5); }
+.btn:hover svg { transform:translateX(4px); }
+.btn:active { transform:translateY(0); }
+
+/* card foot */
+.cfoot {
+  padding:.75rem 1.9rem; text-align:center;
+  font-size:.7rem; color:var(--text3);
+  border-top:1px solid var(--border); background:var(--off);
+  display:flex; align-items:center; justify-content:center; gap:.4rem;
+}
+.cfoot-dot { width:3px; height:3px; border-radius:50%; background:var(--border); }
+
+/* responsive */
+@media(max-width:980px) {
+  .page { grid-template-columns:1fr; justify-items:center; }
+  .left,.right { display:none; }
+  .center { grid-column:1; width:100%; max-width:490px; }
+}
+@media(max-width:500px) {
+  .grow { grid-template-columns:1fr; }
+  .fbody { padding:1.3rem 1.4rem 1.5rem; }
+  .card-head { padding:1.3rem 1.4rem 1.1rem; }
+  .tabs { padding:0 1.4rem; }
+  .flashes { padding:.7rem 1.4rem 0; }
+  .cfoot { padding:.7rem 1.4rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- VIDEO BACKGROUND -->
+<div class="vid">
+  <!-- Pharmacy / medical lab ambient — free Pexels video, SD quality for low bandwidth -->
+  <video autoplay muted loop playsinline preload="metadata"
+    src="https://videos.pexels.com/video-files/5726109/5726109-hd_1280_720_25fps.mp4">
+  </video>
+  <div class="grid-line"></div>
+  <div class="pts" id="pts"></div>
+</div>
+<div class="orb o1"></div>
+<div class="orb o2"></div>
+
+<!-- PAGE -->
+<div class="page">
+
+  <!-- LEFT -->
+  <div class="left">
+    <div class="left-badge">Pharmacy Management</div>
+    <h1 class="left-title">Precision Care,<br><em>Seamlessly</em><br>Delivered.</h1>
+    <p class="left-desc">GrandPharm PMC unifies inventory, prescriptions, and multi-branch operations in one secure platform.</p>
+    <div class="feat">
+      <div class="fi-row"><span class="fi-dot"></span><span class="fi-text">Real-time inventory & stock alerts</span></div>
+      <div class="fi-row"><span class="fi-dot"></span><span class="fi-text">Multi-branch order management</span></div>
+      <div class="fi-row"><span class="fi-dot"></span><span class="fi-text">Insurance & billing integration</span></div>
+      <div class="fi-row"><span class="fi-dot"></span><span class="fi-text">Role-based secure access</span></div>
+    </div>
+    <div class="divider-line"></div>
+    <div class="trust">
+      <div class="trust-item"><span class="trust-num">3</span><span class="trust-lbl">Branches</span></div>
+      <div class="trust-item"><span class="trust-num">500+</span><span class="trust-lbl">Products</span></div>
+      <div class="trust-item"><span class="trust-num">24/7</span><span class="trust-lbl">Uptime</span></div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="center">
+
+    <div class="brand">
+      <div class="brand-ico">
+        <svg viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+      </div>
+      <div class="brand-words">
+        <span class="brand-name">Grand<em>Pharm</em></span>
+        <span class="brand-sub">PMC — Pharmacy Management Center</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-bar"></div>
+
+      <div class="card-head">
+        <div class="head-accent"></div>
+        <div class="head-title" id="htitle">Secure Access Portal</div>
+        <div class="head-sub" id="hsub">Sign in to your GrandPharm PMC account</div>
+      </div>
+
+      {% with messages=get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flashes">
+            {% for cat,msg in messages %}
+              <div class="flash {{ cat }}">
+                {% if cat=='danger' %}
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                {% else %}
+                  <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                {% endif %}
+                {{ msg }}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="tabs">
+        <button class="tab on" onclick="sw('login',this)">Sign In</button>
+        <button class="tab"    onclick="sw('signup',this)">Create Account</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="tlogin">
+        <div class="fbody">
+          <span class="sect-lbl">Signing in as</span>
+          <div class="roles">
+            <div class="rc"><input type="radio" name="lr" id="lrc" checked>
+              <label for="lrc" onclick="setR('login','customer')">
+                <div class="ri"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+                <div class="rtext"><span class="rn">Customer</span><span class="rd">Order medicines</span></div>
+              </label>
+            </div>
+            <div class="rc"><input type="radio" name="lr" id="lrm">
+              <label for="lrm" onclick="setR('login','manager')">
+                <div class="ri"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg></div>
+                <div class="rtext"><span class="rn">Manager</span><span class="rd">Full system access</span></div>
+              </label>
+            </div>
+          </div>
+          <form method="POST" action="/login">
+            <input type="hidden" name="role" id="lrole" value="customer">
+            <div class="fg">
+              <label>Email Address</label>
+              <div class="fw">
+                <svg class="fic" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <input type="email" class="fi" name="email" placeholder="name@example.com" required autocomplete="email">
+              </div>
+            </div>
+            <div class="fg">
+              <label>Password</label>
+              <div class="fw">
+                <svg class="fic" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                <input type="password" class="fi" name="password" placeholder="Your password" required autocomplete="current-password">
+              </div>
+            </div>
+            <button type="submit" class="btn">
+              Sign In
+              <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- SIGNUP -->
+      <div id="tsignup" style="display:none">
+        <div class="fbody">
+          <span class="sect-lbl">Registering as</span>
+          <div class="roles">
+            <div class="rc"><input type="radio" name="sr" id="src" checked>
+              <label for="src" onclick="setR('signup','customer')">
+                <div class="ri"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+                <div class="rtext"><span class="rn">Customer</span><span class="rd">Patient account</span></div>
+              </label>
+            </div>
+            <div class="rc"><input type="radio" name="sr" id="srm">
+              <label for="srm" onclick="setR('signup','manager')">
+                <div class="ri"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg></div>
+                <div class="rtext"><span class="rn">Manager</span><span class="rd">Staff account</span></div>
+              </label>
+            </div>
+          </div>
+          <form method="POST" action="/signup">
+            <input type="hidden" name="role" id="srole" value="customer">
+            <div class="sdiv">Basic Information</div>
+            <div class="grow">
+              <div class="fg"><label>Full Name *</label><input class="fi fi-plain" name="name" placeholder="Your full name" required></div>
+              <div class="fg"><label>Phone *</label><input class="fi fi-plain" name="phone" placeholder="+970-59-..." required></div>
+            </div>
+            <div class="fg"><label>Email Address *</label>
+              <div class="fw">
+                <svg class="fic" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <input type="email" class="fi" name="email" placeholder="name@example.com" required>
+              </div>
+            </div>
+            <div class="fg"><label>Password *</label>
+              <div class="fw">
+                <svg class="fic" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                <input type="password" class="fi" name="password" placeholder="Min. 8 characters" required minlength="8">
+              </div>
+            </div>
+            <div id="cuex">
+              <div class="sdiv">Personal Details</div>
+              <div class="grow">
+                <div class="fg"><label>Date of Birth</label><input type="date" class="fi fi-plain" name="dob"></div>
+                <div class="fg"><label>Gender</label>
+                  <select class="fi fi-plain" name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+                </div>
+              </div>
+              <div class="fg"><label>Home Address</label><input class="fi fi-plain" name="address" placeholder="City, Street"></div>
+            </div>
+            <div id="mgex" style="display:none">
+              <div class="sdiv">Branch Assignment</div>
+              <div class="grow">
+                <div class="fg"><label>Branch *</label>
+                  <select class="fi fi-plain" name="branch_id" id="bsel"><option value="">Loading…</option></select>
+                </div>
+                <div class="fg"><label>Office Number</label><input class="fi fi-plain" name="office" placeholder="e.g. RAM-101"></div>
+              </div>
+              <div class="fg"><label>Work Address</label><input class="fi fi-plain" name="address" placeholder="Branch city, area"></div>
+            </div>
+            <button type="submit" class="btn" style="margin-top:.5rem">
+              Create Account
+              <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="cfoot">
+        <span>GrandPharm PMC</span>
+        <span class="cfoot-dot"></span>
+        <span>Secure &amp; Encrypted</span>
+        <span class="cfoot-dot"></span>
+        <span>© 2026</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="right"></div>
+</div>
+
+<script>
+/* particles */
+(function(){
+  const c=document.getElementById('pts');
+  for(let i=0;i<12;i++){
+    const p=document.createElement('div'); p.className='pt';
+    const s=Math.random()*3.5+1.5, dur=Math.random()*16+12, del=Math.random()*15;
+    p.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;bottom:-${s}px;animation-duration:${dur}s;animation-delay:${del}s;`;
+    c.appendChild(p);
+  }
+})();
+
+function sw(tab,btn){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('tlogin').style.display  = tab==='login'  ? '' : 'none';
+  document.getElementById('tsignup').style.display = tab==='signup' ? '' : 'none';
+  if(tab==='login'){
+    document.getElementById('htitle').textContent='Secure Access Portal';
+    document.getElementById('hsub').textContent='Sign in to your GrandPharm PMC account';
+  } else {
+    document.getElementById('htitle').textContent='Create Your Account';
+    document.getElementById('hsub').textContent='Join GrandPharm PMC as customer or manager';
+    loadBranches();
+  }
+}
+function setR(form,role){
+  document.getElementById(form==='login'?'lrole':'srole').value=role;
+  if(form==='signup'){
+    document.getElementById('cuex').style.display=role==='customer'?'':'none';
+    document.getElementById('mgex').style.display=role==='manager'?'':'none';
+  }
+}
+async function loadBranches(){
+  const s=document.getElementById('bsel');
+  if(s.dataset.ok) return;
+  try{
+    const d=await fetch('/api/public/branches').then(r=>r.json());
+    s.innerHTML=d.map(b=>`<option value="${b.BranchID}">${b.Location}</option>`).join('');
+    s.dataset.ok='1';
+  }catch{
+    s.innerHTML='<option value="1">Central Ramallah Branch</option>';
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+{% extends 'base_manager.html' %}{% block title %}Inventory{% endblock %}{% block page_title %}Inventory{% endblock %}{% block page_sub %}Branch Stock Levels{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="page-title">Branch Inventory</div><div class="page-title-sub">Monitor and manage stock levels across all locations</div></div><button class="btn btn-primary" onclick="openAdd()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Update Stock</button></div>
+<div class="toolbar"><select class="select-filter" id="br-f" onchange="load()"><option value="">All Branches</option></select></div>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Branch</th><th>Product</th><th>Category</th><th>Stock Level</th><th>Status</th><th>Expiry</th><th>Unit Price</th></tr></thead>
+  <tbody id="tbl"></tbody>
+</table></div></div>
+<div class="modal-backdrop" id="modal"><div class="modal-box">
+  <div class="modal-header"><div class="modal-title">Update Branch Stock</div><button class="modal-close" onclick="closeM('modal')">×</button></div>
+  <div class="fg"><label>Product *</label><select class="fi" id="f-prod"></select></div>
+  <div class="fg"><label>Branch *</label><select class="fi" id="f-br"></select></div>
+  <div class="fg"><label>New Stock Quantity *</label><input class="fi" id="f-qty" type="number" min="0" placeholder="Enter quantity"></div>
+  <p style="font-size:.78rem;color:var(--text3);margin-top:-.25rem;margin-bottom:.5rem">This will set the absolute stock count for this product at this branch.</p>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeM('modal')">Cancel</button><button class="btn btn-primary" onclick="save()">Update Stock</button></div>
+</div></div>
+{% endblock %}
+{% block scripts %}<script>
+async function initFilters(){
+  const brs=await api('/api/lookup/branches');
+  const bf=document.getElementById('br-f');
+  brs.forEach(b=>{const o=document.createElement('option');o.value=b.BranchID;o.textContent=b.Location;bf.appendChild(o)});
+  document.getElementById('f-br').innerHTML=brs.map(b=>`<option value="${b.BranchID}">${b.Location}</option>`).join('');
+  const prods=await api('/api/lookup/products');
+  document.getElementById('f-prod').innerHTML=prods.map(p=>`<option value="${p.ProductID}">${p.Name} — ₪${parseFloat(p.Price).toFixed(2)}</option>`).join('');
+}
+async function load(){
+  const bid=document.getElementById('br-f').value;
+  const d=await api('/api/inventory'+(bid?`?branchID=${bid}`:''));
+  const b=document.getElementById('tbl');
+  if(!d.length){b.innerHTML='<tr><td colspan="7"><div class="empty-state"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg><p>No inventory records. Use "Update Stock" to add stock to branches.</p></div></td></tr>';return}
+  b.innerHTML=d.map(r=>{
+    const lvl=r.QuantityInStock<10?'Critical':r.QuantityInStock<20?'Low':r.QuantityInStock<70?'Adequate':'Good';
+    const cls=r.QuantityInStock<10?'badge-red':r.QuantityInStock<20?'badge-amber':'badge-green';
+    const pct=Math.min(100,(r.QuantityInStock/150)*100);
+    const bc=r.QuantityInStock<10?'var(--red)':r.QuantityInStock<20?'var(--amber)':'var(--teal)';
+    const exp=r.Expiry?r.Expiry.split('T')[0]:null;
+    const days=exp?Math.floor((new Date(exp)-new Date())/86400000):999;
+    return`<tr>
+      <td style="font-size:.82rem">${r.Location}</td>
+      <td><strong>${r.ProductName}</strong></td>
+      <td><span class="badge badge-navy">${r.Category||'—'}</span></td>
+      <td><div style="display:flex;align-items:center;gap:.75rem"><div class="progress-track" style="width:80px"><div class="progress-bar" style="width:${pct}%;background:${bc}"></div></div><strong>${r.QuantityInStock}</strong></div></td>
+      <td><span class="badge ${cls}">${lvl}</span></td>
+      <td>${exp?`<span class="badge ${days<0?'badge-red':days<30?'badge-amber':'badge-green'}">${exp}</span>`:'<span style="color:var(--text3)">—</span>'}</td>
+      <td style="color:var(--teal);font-weight:600">₪${parseFloat(r.Price).toFixed(2)}</td>
+    </tr>`}).join('');
+}
+function openAdd(){document.getElementById('f-qty').value='';openM('modal')}
+async function save(){const body={productID:document.getElementById('f-prod').value,branchID:document.getElementById('f-br').value,qty:parseInt(document.getElementById('f-qty').value)||0};const r=await api('/api/inventory','POST',body);if(r.success){toast('Stock updated successfully','ok');closeM('modal');load()}else toast(r.message,'err')}
+initFilters().then(load);
+</script>{% endblock %}

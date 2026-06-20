@@ -1,0 +1,47 @@
+{% extends 'base_manager.html' %}{% block title %}Reports{% endblock %}{% block page_title %}Reports{% endblock %}{% block page_sub %}Analytics & Intelligence{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="page-title">Reports & Analytics</div><div class="page-title-sub">Business intelligence and clinical performance indicators</div></div></div>
+<div class="stat-grid" id="stat-grid"></div>
+<div class="grid2" style="margin-bottom:1.25rem">
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Stock Alert Report</div></div>
+      <select id="threshold" onchange="loadLow()" class="select-filter" style="font-size:.78rem;padding:.35rem .65rem">
+        <option value="10">Critical (&lt;10)</option><option value="20" selected>Low (&lt;20)</option><option value="50">Warning (&lt;50)</option>
+      </select>
+    </div>
+    <div id="low-list"></div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Expiry Report</div></div>
+      <select id="exp-days" onchange="loadExp()" class="select-filter" style="font-size:.78rem;padding:.35rem .65rem">
+        <option value="15">Next 15 days</option><option value="30" selected>Next 30 days</option><option value="60">Next 60 days</option>
+      </select>
+    </div>
+    <div id="exp-list"></div>
+  </div>
+</div>
+<div class="grid2">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Revenue by Product Category</div><div class="card-subtitle">Cumulative sales breakdown</div></div></div>
+    <div id="cat-list"></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Branch Performance</div><div class="card-subtitle">3-month revenue comparison</div></div></div>
+    <div id="branch-list"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+async function loadStats(){const s=await api('/api/reports/summary');document.getElementById('stat-grid').innerHTML=`
+  <div class="stat-card"><div class="stat-card-accent" style="background:var(--teal)"></div><div class="stat-icon" style="background:var(--teal-pale);color:var(--teal)"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div><div class="stat-val">₪${parseFloat(s.revenue).toFixed(0)}</div><div class="stat-label">Revenue (30 days)</div></div>
+  <div class="stat-card"><div class="stat-card-accent" style="background:#0ea5e9"></div><div class="stat-icon" style="background:#f0f9ff;color:#0ea5e9"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg></div><div class="stat-val">${s.orders}</div><div class="stat-label">Total Orders</div></div>
+  <div class="stat-card"><div class="stat-card-accent" style="background:var(--amber)"></div><div class="stat-icon" style="background:#fffbeb;color:var(--amber)"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg></div><div class="stat-val">${s.lowStock}</div><div class="stat-label">Low Stock Items</div><div class="stat-change" style="color:${s.lowStock>0?'var(--amber)':'var(--green)'}">${s.lowStock>0?'Restocking required':'All adequate'}</div></div>
+  <div class="stat-card"><div class="stat-card-accent" style="background:var(--red)"></div><div class="stat-icon" style="background:#fff5f5;color:var(--red)"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="stat-val">${s.expiring}</div><div class="stat-label">Expiring ≤30 Days</div><div class="stat-change" style="color:${s.expiring>0?'var(--red)':'var(--green)'}">${s.expiring>0?'Action required':'No action needed'}</div></div>`}
+async function loadLow(){const t=document.getElementById('threshold').value;const d=await api(`/api/reports/lowstock?threshold=${t}`);document.getElementById('low-list').innerHTML=d.length?d.slice(0,8).map(r=>`<div class="alert-item ${r.TotalStock<10?'danger':'warning'}"><div class="alert-dot"></div><div class="alert-label">${r.Name}<span style="font-size:.72rem;color:var(--text3);margin-left:.5rem">${r.Category||''}</span></div><div class="alert-val" style="color:${r.TotalStock<10?'var(--red)':'var(--amber)'}">${r.TotalStock} units</div></div>`).join(''):'<div style="padding:1.5rem;text-align:center;color:var(--green);font-size:.845rem">No items below the selected threshold.</div>'}
+async function loadExp(){const days=document.getElementById('exp-days').value;const d=await api(`/api/reports/expiring?days=${days}`);document.getElementById('exp-list').innerHTML=d.length?d.slice(0,8).map(r=>{const left=Math.floor((new Date(r.Expiry)-new Date())/86400000);return`<div class="alert-item danger"><div class="alert-dot"></div><div class="alert-label">${r.Name}</div><div class="alert-val" style="color:var(--red)">${r.Expiry?r.Expiry.split('T')[0]:'?'} (${left}d)</div></div>`}).join(''):'<div style="padding:1.5rem;text-align:center;color:var(--green);font-size:.845rem">No products expiring within the selected period.</div>'}
+async function loadCat(){const d=await api('/api/reports/cat_revenue');const max=d.length?Math.max(...d.map(r=>parseFloat(r.Revenue||0))):1;document.getElementById('cat-list').innerHTML=d.length?d.map(r=>{const pct=(parseFloat(r.Revenue||0)/max)*100;return`<div style="margin-bottom:1rem"><div style="display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:.35rem"><span style="font-weight:500;color:var(--navy)">${r.Category}</span><span style="color:var(--teal);font-weight:600">₪${parseFloat(r.Revenue||0).toFixed(0)}</span></div><div class="progress-track"><div class="progress-bar" style="width:${pct}%;background:linear-gradient(90deg,var(--teal),var(--teal-light))"></div></div></div>`}).join(''):'<div style="padding:1.5rem;text-align:center;color:var(--text3)">No sales data available.</div>'}
+async function loadBranch(){const d=await api('/api/reports/branch_perf');const max=d.length?Math.max(...d.map(r=>parseFloat(r.Revenue||0))):1;document.getElementById('branch-list').innerHTML=d.length?d.map(r=>{const pct=(parseFloat(r.Revenue||0)/max)*100;return`<div style="margin-bottom:1rem"><div style="display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:.35rem"><span style="font-weight:500;color:var(--navy)">${r.Location}</span><span style="font-weight:600">₪${parseFloat(r.Revenue||0).toFixed(0)}</span></div><div class="progress-track"><div class="progress-bar" style="width:${pct}%;background:var(--navy2)"></div></div><div style="font-size:.7rem;color:var(--text3);margin-top:.2rem">${r.Orders} orders · ${r.Customers} unique patients</div></div>`}).join(''):'<div style="padding:1.5rem;text-align:center;color:var(--text3)">No branch data available.</div>'}
+loadStats();loadLow();loadExp();loadCat();loadBranch();
+</script>{% endblock %}

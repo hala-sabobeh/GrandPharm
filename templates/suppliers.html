@@ -1,0 +1,26 @@
+{% extends 'base_manager.html' %}{% block title %}Suppliers{% endblock %}{% block page_title %}Suppliers{% endblock %}{% block page_sub %}Pharmaceutical Suppliers{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="page-title">Supplier Directory</div><div class="page-title-sub">Manage pharmaceutical and medical suppliers</div></div><button class="btn btn-primary" onclick="openAdd()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Supplier</button></div>
+<div class="toolbar"><div class="search-wrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input class="search-input" id="q" placeholder="Search suppliers…" oninput="load()"></div></div>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Supplier Name</th><th>Phone</th><th>Email</th><th>Address</th><th>Drugs Available</th><th>Actions</th></tr></thead>
+  <tbody id="tbl"></tbody>
+</table></div></div>
+<div class="modal-backdrop" id="modal"><div class="modal-box">
+  <div class="modal-header"><div class="modal-title" id="m-ttl">Add Supplier</div><button class="modal-close" onclick="closeM('modal')">×</button></div>
+  <input type="hidden" id="eid">
+  <div class="form-row"><div class="fg"><label>Supplier Name *</label><input class="fi" id="f-name" placeholder="e.g. Al-Quds Medical Supplies"></div><div class="fg"><label>Phone Number *</label><input class="fi" id="f-phone" placeholder="+970-2-..."></div></div>
+  <div class="form-row"><div class="fg"><label>Email Address</label><input class="fi" id="f-email" type="email"></div><div class="fg"><label>Address</label><input class="fi" id="f-addr"></div></div>
+  <div class="fg"><label>Drugs / Products Available</label><input class="fi" id="f-drugs" placeholder="Comma-separated list of medications"></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeM('modal')">Cancel</button><button class="btn btn-primary" onclick="save()">Save Supplier</button></div>
+</div></div>
+{% endblock %}
+{% block scripts %}<script>
+let editing=null;
+async function load(){const q=document.getElementById('q').value;const d=await api(`/api/suppliers?q=${encodeURIComponent(q)}`);const b=document.getElementById('tbl');if(!d.length){b.innerHTML='<tr><td colspan="6"><div class="empty-state"><svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="1"/></svg><p>No suppliers found</p></div></td></tr>';return}b.innerHTML=d.map(r=>`<tr><td><strong>${r.Name}</strong></td><td>${r.Phone}</td><td style="font-size:.8rem">${r.Email||'—'}</td><td style="font-size:.8rem">${r.Address||'—'}</td><td style="font-size:.75rem;color:var(--text3);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.Drugs||'—'}</td><td style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick='edit(${JSON.stringify(r)})'>Edit</button> <button class="btn btn-danger btn-sm" onclick="del(${r.SupplierID})">Delete</button></td></tr>`).join('')}
+function openAdd(){editing=null;document.getElementById('m-ttl').textContent='Add Supplier';['eid','f-name','f-phone','f-email','f-addr','f-drugs'].forEach(x=>document.getElementById(x).value='');openM('modal')}
+function edit(r){editing=r.SupplierID;document.getElementById('m-ttl').textContent='Edit Supplier';document.getElementById('eid').value=r.SupplierID;document.getElementById('f-name').value=r.Name;document.getElementById('f-phone').value=r.Phone;document.getElementById('f-email').value=r.Email||'';document.getElementById('f-addr').value=r.Address||'';document.getElementById('f-drugs').value=r.Drugs||'';openM('modal')}
+async function save(){const body={name:document.getElementById('f-name').value,phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,address:document.getElementById('f-addr').value,drugs:document.getElementById('f-drugs').value};if(!body.name||!body.phone){toast('Name and Phone are required','err');return}const r=await api(editing?`/api/suppliers/${editing}`:'/api/suppliers',editing?'PUT':'POST',body);if(r.success){toast(r.message,'ok');closeM('modal');load()}else toast(r.message,'err')}
+async function del(id){if(!confirm('Delete this supplier?'))return;const r=await api(`/api/suppliers/${id}`,'DELETE');if(r.success){toast('Supplier deleted','ok');load()}else toast(r.message,'err')}
+load();
+</script>{% endblock %}

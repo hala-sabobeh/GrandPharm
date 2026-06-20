@@ -1,0 +1,28 @@
+{% extends 'base_manager.html' %}{% block title %}Pharmacists{% endblock %}{% block page_title %}Pharmacists{% endblock %}{% block page_sub %}Licensed Staff{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="page-title">Pharmacist Staff</div><div class="page-title-sub">Licensed pharmacists across all branches</div></div><button class="btn btn-primary" onclick="openAdd()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Pharmacist</button></div>
+<div class="toolbar"><div class="search-wrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input class="search-input" id="q" placeholder="Search by name…" oninput="load()"></div></div>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Full Name</th><th>License Number</th><th>Assigned Branch</th><th>Contact</th><th>Salary</th><th>Hire Date</th><th>Actions</th></tr></thead>
+  <tbody id="tbl"></tbody>
+</table></div></div>
+<div class="modal-backdrop" id="modal"><div class="modal-box">
+  <div class="modal-header"><div class="modal-title" id="m-ttl">Add Pharmacist</div><button class="modal-close" onclick="closeM('modal')">×</button></div>
+  <input type="hidden" id="eid">
+  <div class="form-row"><div class="fg"><label>Full Name *</label><input class="fi" id="f-name"></div><div class="fg"><label>License Number *</label><input class="fi" id="f-lic" placeholder="PAL-PHARM-..."></div></div>
+  <div class="form-row"><div class="fg"><label>Salary (₪) *</label><input class="fi" id="f-sal" type="number" step="0.01"></div><div class="fg"><label>Hire Date *</label><input class="fi" id="f-hire" type="date"></div></div>
+  <div class="form-row"><div class="fg"><label>Phone *</label><input class="fi" id="f-phone"></div><div class="fg"><label>Email</label><input class="fi" id="f-email" type="email"></div></div>
+  <div class="form-row"><div class="fg"><label>Branch *</label><select class="fi" id="f-br"></select></div><div class="fg"><label>Address</label><input class="fi" id="f-addr"></div></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeM('modal')">Cancel</button><button class="btn btn-primary" onclick="save()">Save Pharmacist</button></div>
+</div></div>
+{% endblock %}
+{% block scripts %}<script>
+let editing=null;
+async function load(){const q=document.getElementById('q').value;const d=await api(`/api/pharmacists?q=${encodeURIComponent(q)}`);const b=document.getElementById('tbl');if(!d.length){b.innerHTML='<tr><td colspan="7"><div class="empty-state"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><p>No pharmacists found</p></div></td></tr>';return}b.innerHTML=d.map(r=>`<tr><td><strong>${r.Name}</strong></td><td><span class="badge badge-teal">${r.LicenseNumber}</span></td><td style="font-size:.8rem">${r.BranchName||'—'}</td><td>${r.Phone}</td><td style="color:var(--teal);font-weight:600">₪${parseFloat(r.Salary).toFixed(0)}</td><td style="font-size:.8rem">${r.HireDate?r.HireDate.split('T')[0]:'—'}</td><td style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick='edit(${JSON.stringify(r)})'>Edit</button> <button class="btn btn-danger btn-sm" onclick="del(${r.EmployeeID})">Delete</button></td></tr>`).join('')}
+async function loadBrs(){const b=await api('/api/lookup/branches');document.getElementById('f-br').innerHTML=b.map(x=>`<option value="${x.BranchID}">${x.Location}</option>`).join('')}
+function openAdd(){editing=null;document.getElementById('m-ttl').textContent='Add Pharmacist';['eid','f-name','f-lic','f-sal','f-hire','f-phone','f-email','f-addr'].forEach(x=>document.getElementById(x).value='');loadBrs();openM('modal')}
+function edit(r){editing=r.EmployeeID;document.getElementById('m-ttl').textContent='Edit Pharmacist';document.getElementById('eid').value=r.EmployeeID;document.getElementById('f-name').value=r.Name;document.getElementById('f-lic').value=r.LicenseNumber;document.getElementById('f-sal').value=r.Salary;document.getElementById('f-hire').value=r.HireDate?r.HireDate.split('T')[0]:'';document.getElementById('f-phone').value=r.Phone;document.getElementById('f-email').value=r.Email||'';document.getElementById('f-addr').value=r.Address||'';loadBrs().then(()=>document.getElementById('f-br').value=r.BranchID);openM('modal')}
+async function save(){const body={name:document.getElementById('f-name').value,license:document.getElementById('f-lic').value,salary:document.getElementById('f-sal').value,hireDate:document.getElementById('f-hire').value,phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,branchID:document.getElementById('f-br').value,address:document.getElementById('f-addr').value};const r=await api(editing?`/api/pharmacists/${editing}`:'/api/pharmacists',editing?'PUT':'POST',body);if(r.success){toast(r.message,'ok');closeM('modal');load()}else toast(r.message,'err')}
+async function del(id){if(!confirm('Remove this pharmacist?'))return;const r=await api(`/api/pharmacists/${id}`,'DELETE');if(r.success){toast('Pharmacist removed','ok');load()}else toast(r.message,'err')}
+load();
+</script>{% endblock %}

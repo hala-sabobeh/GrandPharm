@@ -1,0 +1,29 @@
+{% extends 'base_manager.html' %}{% block title %}Customers{% endblock %}{% block page_title %}Customers{% endblock %}{% block page_sub %}Patient Records{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="page-title">Customer Records</div><div class="page-title-sub">Manage patient information and insurance</div></div><button class="btn btn-primary" onclick="openAdd()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Customer</button></div>
+<div class="toolbar"><div class="search-wrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input class="search-input" id="q" placeholder="Search by name or email…" oninput="load()"></div></div>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Full Name</th><th>Contact</th><th>Email</th><th>Gender</th><th>Insurance Plan</th><th>Medical Notes</th><th>Actions</th></tr></thead>
+  <tbody id="tbl"></tbody>
+</table></div></div>
+<div class="modal-backdrop" id="modal"><div class="modal-box">
+  <div class="modal-header"><div class="modal-title" id="m-ttl">Add Customer</div><button class="modal-close" onclick="closeM('modal')">×</button></div>
+  <input type="hidden" id="eid">
+  <div class="form-row"><div class="fg"><label>Full Name *</label><input class="fi" id="f-name"></div><div class="fg"><label>Date of Birth</label><input class="fi" id="f-dob" type="date"></div></div>
+  <div class="form-row"><div class="fg"><label>Phone Number *</label><input class="fi" id="f-phone"></div><div class="fg"><label>Email Address</label><input class="fi" id="f-email" type="email"></div></div>
+  <div class="form-row"><div class="fg"><label>Address</label><input class="fi" id="f-addr"></div><div class="fg"><label>Gender</label><select class="fi" id="f-gen"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div></div>
+  <div class="fg"><label>Medical History / Conditions</label><input class="fi" id="f-med" placeholder="Known conditions, allergies, medications…"></div>
+  <div class="fg"><label>Insurance Plan</label><select class="fi" id="f-ins"><option value="">— None —</option></select></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeM('modal')">Cancel</button><button class="btn btn-primary" onclick="save()">Save Customer</button></div>
+</div></div>
+{% endblock %}
+{% block scripts %}<script>
+let editing=null;
+async function load(){const q=document.getElementById('q').value;const d=await api(`/api/customers?q=${encodeURIComponent(q)}`);const b=document.getElementById('tbl');if(!d.length){b.innerHTML='<tr><td colspan="7"><div class="empty-state"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><p>No customers found</p></div></td></tr>';return}b.innerHTML=d.map(r=>`<tr><td>${r.Name}</td><td>${r.Phone||fmt(null)}</td><td style="font-size:.8rem">${r.Email||fmt(null)}</td><td>${r.Gender||fmt(null)}</td><td>${r.InsName?`<span class="badge badge-teal">${r.InsName}</span>`:fmt(null)}</td><td style="font-size:.78rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text3)">${r.Medical||'—'}</td><td style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick='edit(${JSON.stringify(r)})'>Edit</button> <button class="btn btn-danger btn-sm" onclick="del(${r.CustomerID})">Delete</button></td></tr>`).join('')}
+async function loadIns(){const ins=await api('/api/lookup/insurance');document.getElementById('f-ins').innerHTML='<option value="">— None —</option>'+ins.map(i=>`<option value="${i.InsuranceID}">${i.Company} (${i.Coverage}%)</option>`).join('')}
+function openAdd(){editing=null;document.getElementById('m-ttl').textContent='Add Customer';['eid','f-name','f-dob','f-phone','f-email','f-addr','f-med'].forEach(x=>document.getElementById(x).value='');document.getElementById('f-gen').value='';loadIns();openM('modal')}
+function edit(r){editing=r.CustomerID;document.getElementById('m-ttl').textContent='Edit Customer';document.getElementById('eid').value=r.CustomerID;document.getElementById('f-name').value=r.Name;document.getElementById('f-dob').value=r.DOB?r.DOB.split('T')[0]:'';document.getElementById('f-phone').value=r.Phone||'';document.getElementById('f-email').value=r.Email||'';document.getElementById('f-addr').value=r.Address||'';document.getElementById('f-gen').value=r.Gender||'';document.getElementById('f-med').value=r.Medical||'';loadIns().then(()=>document.getElementById('f-ins').value=r.InsuranceID||'');openM('modal')}
+async function save(){const body={name:document.getElementById('f-name').value,dob:document.getElementById('f-dob').value||null,phone:document.getElementById('f-phone').value,email:document.getElementById('f-email').value,address:document.getElementById('f-addr').value,gender:document.getElementById('f-gen').value,medical:document.getElementById('f-med').value,insuranceID:document.getElementById('f-ins').value||null};if(!body.name||!body.phone){toast('Name and Phone are required','err');return}const r=await api(editing?`/api/customers/${editing}`:'/api/customers',editing?'PUT':'POST',body);if(r.success){toast(r.message,'ok');closeM('modal');load()}else toast(r.message,'err')}
+async function del(id){if(!confirm('Delete this customer record?'))return;const r=await api(`/api/customers/${id}`,'DELETE');if(r.success){toast('Customer deleted','ok');load()}else toast(r.message,'err')}
+load();
+</script>{% endblock %}

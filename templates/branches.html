@@ -1,0 +1,25 @@
+{% extends 'base_manager.html' %}{% block title %}Branches{% endblock %}{% block page_title %}Branches{% endblock %}{% block page_sub %}Location Network{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="page-title">Branch Network</div><div class="page-title-sub">Manage all pharmacy locations and assignments</div></div><button class="btn btn-primary" onclick="openAdd()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Branch</button></div>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Location Name</th><th>Phone</th><th>Branch Manager</th><th>Coordinates</th><th>Actions</th></tr></thead>
+  <tbody id="tbl"></tbody>
+</table></div></div>
+<div class="modal-backdrop" id="modal"><div class="modal-box">
+  <div class="modal-header"><div class="modal-title" id="m-ttl">Add Branch</div><button class="modal-close" onclick="closeM('modal')">×</button></div>
+  <input type="hidden" id="eid">
+  <div class="fg"><label>Location Name *</label><input class="fi" id="f-loc" placeholder="e.g. Central Ramallah Branch"></div>
+  <div class="fg"><label>Phone Number *</label><input class="fi" id="f-phone" placeholder="02-1234567"></div>
+  <div class="form-row"><div class="fg"><label>Latitude</label><input class="fi" id="f-lat" type="number" step="0.000001" placeholder="31.9022"></div><div class="fg"><label>Longitude</label><input class="fi" id="f-lng" type="number" step="0.000001" placeholder="35.2034"></div></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeM('modal')">Cancel</button><button class="btn btn-primary" onclick="save()">Save Branch</button></div>
+</div></div>
+{% endblock %}
+{% block scripts %}<script>
+let editing=null;
+async function load(){const d=await api('/api/branches');const b=document.getElementById('tbl');if(!d.length){b.innerHTML='<tr><td colspan="5"><div class="empty-state"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><p>No branches found</p></div></td></tr>';return}b.innerHTML=d.map(r=>`<tr><td><strong>${r.Location}</strong></td><td>${r.Phone}</td><td>${r.ManagerName||'<span style="color:var(--text3)">Not assigned</span>'}</td><td style="font-size:.78rem;color:var(--text3)">${r.Latitude&&r.Longitude?`${parseFloat(r.Latitude).toFixed(4)}, ${parseFloat(r.Longitude).toFixed(4)}`:'Not set'}</td><td style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick='edit(${JSON.stringify(r)})'>Edit</button> <button class="btn btn-danger btn-sm" onclick="del(${r.BranchID})">Delete</button></td></tr>`).join('')}
+function openAdd(){editing=null;document.getElementById('m-ttl').textContent='Add Branch';['eid','f-loc','f-phone','f-lat','f-lng'].forEach(x=>document.getElementById(x).value='');openM('modal')}
+function edit(r){editing=r.BranchID;document.getElementById('m-ttl').textContent='Edit Branch';document.getElementById('eid').value=r.BranchID;document.getElementById('f-loc').value=r.Location;document.getElementById('f-phone').value=r.Phone;document.getElementById('f-lat').value=r.Latitude||'';document.getElementById('f-lng').value=r.Longitude||'';openM('modal')}
+async function save(){const body={location:document.getElementById('f-loc').value,phone:document.getElementById('f-phone').value,lat:document.getElementById('f-lat').value||null,lng:document.getElementById('f-lng').value||null};if(!body.location||!body.phone){toast('Location and Phone are required','err');return}const r=await api(editing?`/api/branches/${editing}`:'/api/branches',editing?'PUT':'POST',body);if(r.success){toast(r.message,'ok');closeM('modal');load()}else toast(r.message,'err')}
+async function del(id){if(!confirm('Delete this branch and all its inventory?'))return;const r=await api(`/api/branches/${id}`,'DELETE');if(r.success){toast('Branch deleted','ok');load()}else toast(r.message,'err')}
+load();
+</script>{% endblock %}

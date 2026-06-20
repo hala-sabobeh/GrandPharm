@@ -1,0 +1,38 @@
+{% extends 'base_manager.html' %}{% block title %}Orders{% endblock %}{% block page_title %}Sales Orders{% endblock %}{% block page_sub %}Transaction Management{% endblock %}
+{% block content %}
+<div class="page-header"><div><div class="page-title">Sales Orders</div><div class="page-title-sub">All pharmacy transactions and prescriptions</div></div><button class="btn btn-primary" onclick="openNew()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New Order</button></div>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Order #</th><th>Date</th><th>Patient</th><th>Branch</th><th>Payment</th><th>Status</th><th>Total</th><th>Details</th></tr></thead>
+  <tbody id="tbl"></tbody>
+</table></div></div>
+
+<div class="modal-backdrop" id="detail-modal"><div class="modal-box">
+  <div class="modal-header"><div class="modal-title" id="dm-ttl">Order Details</div><button class="modal-close" onclick="closeM('detail-modal')">×</button></div>
+  <div id="dm-body"></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeM('detail-modal')">Close</button></div>
+</div></div>
+
+<div class="modal-backdrop" id="new-modal"><div class="modal-box" style="max-width:560px">
+  <div class="modal-header"><div class="modal-title">Create New Order</div><button class="modal-close" onclick="closeM('new-modal')">×</button></div>
+  <div class="form-row">
+    <div class="fg"><label>Patient</label><select class="fi" id="no-cust"><option value="">Walk-in Patient</option></select></div>
+    <div class="fg"><label>Branch *</label><select class="fi" id="no-br"></select></div>
+  </div>
+  <div class="fg"><label>Payment Method</label><select class="fi" id="no-pay"><option>Cash</option><option>Card</option><option>Insurance</option></select></div>
+  <div style="font-size:.78rem;font-weight:600;color:var(--text2);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.04em">Prescription Items</div>
+  <div id="no-items"></div>
+  <button class="btn btn-secondary btn-sm" onclick="addItem()" style="width:100%;justify-content:center;margin-bottom:1rem">+ Add Item</button>
+  <div id="no-total" style="text-align:right;font-weight:700;color:var(--navy);font-family:'Playfair Display',serif;font-size:1.1rem"></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeM('new-modal')">Cancel</button><button class="btn btn-primary" onclick="placeOrder()">Place Order</button></div>
+</div></div>
+{% endblock %}
+{% block scripts %}<script>
+let prodList=[];
+async function load(){const d=await api('/api/orders');const b=document.getElementById('tbl');if(!d.length){b.innerHTML='<tr><td colspan="8"><div class="empty-state"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg><p>No orders yet</p></div></td></tr>';return}b.innerHTML=d.map(r=>`<tr><td><strong>#${r.OrderID}</strong></td><td>${fmt(r.OrderDate,'d')}</td><td>${r.CustomerName||'Walk-in'}</td><td style="font-size:.78rem">${r.BranchName||'—'}</td><td><span class="badge badge-navy">${r.PaymentMethod||'—'}</span></td><td><span class="badge ${r.Status==='Completed'?'badge-green':r.Status==='Cancelled'?'badge-red':'badge-amber'}">${r.Status}</span></td><td style="font-weight:700;color:var(--teal)">₪${parseFloat(r.Total||0).toFixed(2)}</td><td><button class="btn btn-secondary btn-sm" onclick="detail(${r.OrderID})">View</button></td></tr>`).join('')}
+async function detail(id){document.getElementById('dm-ttl').textContent=`Order #${id}`;document.getElementById('dm-body').innerHTML='<div style="padding:1.5rem;text-align:center;color:var(--text3)">Loading…</div>';openM('detail-modal');const items=await api(`/api/orders/${id}/items`);const total=items.reduce((s,i)=>s+parseFloat(i.Subtotal||0),0);document.getElementById('dm-body').innerHTML=`<div class="table-wrap"><table><thead><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Discount</th><th>Subtotal</th></tr></thead><tbody>${items.map(i=>`<tr><td>${i.ProductName}</td><td>${i.Qty}</td><td>₪${parseFloat(i.UnitPrice).toFixed(2)}</td><td>${i.Discount||0}%</td><td style="color:var(--teal);font-weight:600">₪${parseFloat(i.Subtotal||0).toFixed(2)}</td></tr>`).join('')}<tr style="font-weight:700;font-size:1rem"><td colspan="4" style="padding-top:.85rem;border-top:2px solid var(--gray)">Total</td><td style="padding-top:.85rem;border-top:2px solid var(--gray);color:var(--teal)">₪${total.toFixed(2)}</td></tr></tbody></table></div>`}
+async function openNew(){const [custs,brs,prods]=await Promise.all([api('/api/customers'),api('/api/lookup/branches'),api('/api/lookup/products')]);prodList=prods;document.getElementById('no-cust').innerHTML='<option value="">Walk-in Patient</option>'+custs.map(c=>`<option value="${c.CustomerID}">${c.Name}</option>`).join('');document.getElementById('no-br').innerHTML=brs.map(b=>`<option value="${b.BranchID}">${b.Location}</option>`).join('');document.getElementById('no-items').innerHTML='';addItem();calcTotal();openM('new-modal')}
+function addItem(){const d=document.createElement('div');d.style.cssText='display:flex;gap:.5rem;margin-bottom:.6rem;align-items:center';d.className='oi-row';d.innerHTML=`<select class="fi" style="flex:2;padding:.55rem .7rem" onchange="calcTotal()">${prodList.map(p=>`<option value="${p.ProductID}" data-price="${p.Price}">${p.Name} — ₪${parseFloat(p.Price).toFixed(2)}</option>`).join('')}</select><input type="number" class="fi oi-qty" value="1" min="1" style="width:65px;padding:.55rem .6rem" oninput="calcTotal()"><input type="number" class="fi oi-disc" value="0" min="0" max="100" style="width:60px;padding:.55rem .6rem" placeholder="%" oninput="calcTotal()"><button class="btn btn-danger btn-sm" onclick="this.parentElement.remove();calcTotal()" style="flex-shrink:0;padding:.45rem .65rem">×</button>`;document.getElementById('no-items').appendChild(d)}
+function calcTotal(){let t=0;document.querySelectorAll('.oi-row').forEach(row=>{const sel=row.querySelector('select');const qty=parseInt(row.querySelector('.oi-qty').value)||1;const disc=parseFloat(row.querySelector('.oi-disc').value)||0;const price=parseFloat(sel?.options[sel.selectedIndex]?.dataset?.price||0);t+=price*qty*(1-disc/100)});document.getElementById('no-total').textContent=`Order Total: ₪${t.toFixed(2)}`}
+async function placeOrder(){const rows=[...document.querySelectorAll('.oi-row')];if(!rows.length){toast('Add at least one item','err');return}const items=rows.map(row=>{const sel=row.querySelector('select');return{productID:parseInt(sel.value),quantity:parseInt(row.querySelector('.oi-qty').value)||1}});const body={customerID:document.getElementById('no-cust').value||null,branchID:document.getElementById('no-br').value,paymentMethod:document.getElementById('no-pay').value,items,insuranceDiscount:0};const r=await api('/api/orders','POST',body);if(r.success){toast(`Order #${r.id} created successfully`,'ok');closeM('new-modal');load()}else toast(r.message,'err')}
+load();
+</script>{% endblock %}

@@ -1,0 +1,130 @@
+{% extends 'base_customer.html' %}{% block title %}My Profile{% endblock %}
+{% block content %}
+<div style="margin-bottom:1.25rem">
+  <div style="font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:700;color:var(--navy);margin-bottom:.25rem">My Profile</div>
+  <div style="color:var(--text3);font-size:.875rem">Manage your personal information and medical details</div>
+</div>
+
+<div class="grid2">
+  <!-- Left column -->
+  <div style="display:flex;flex-direction:column;gap:1.1rem">
+    <div class="card" id="profile-card">
+      <div style="padding:1rem 0;text-align:center;color:var(--text3)">Loading…</div>
+    </div>
+    <div class="card" id="insurance-card">
+      <div class="card-header"><div class="card-title">Insurance Coverage</div></div>
+      <div id="ins-content"><div style="color:var(--text3);font-size:.845rem">Loading…</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Account Statistics</div></div>
+      <div id="stats-content"><div style="color:var(--text3);font-size:.845rem">Loading…</div></div>
+    </div>
+  </div>
+
+  <!-- Right column: edit form -->
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Update Information</div><div class="card-subtitle">Changes are saved to your account immediately</div></div>
+    </div>
+    <div class="fg"><label>Phone Number</label><input class="fi" id="ep-phone" placeholder="+970-59-..."></div>
+    <div class="fg"><label>Home Address</label><input class="fi" id="ep-addr" placeholder="City, Street, Building"></div>
+    <div class="fg">
+      <label>Medical History &amp; Conditions</label>
+      <textarea class="fi" id="ep-med" rows="6" placeholder="List any chronic conditions, allergies, current medications, or relevant medical history…" style="resize:vertical"></textarea>
+    </div>
+    <div style="background:var(--teal-pale);border:1px solid var(--teal-border);border-radius:9px;padding:.85rem 1rem;font-size:.78rem;color:var(--text2);margin-bottom:1rem">
+      <svg viewBox="0 0 24 24" style="width:13px;height:13px;fill:none;stroke:var(--teal);stroke-width:2;stroke-linecap:round;display:inline;margin-right:.3rem;vertical-align:text-bottom"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Your medical information is confidential and used only to provide appropriate pharmaceutical care.
+    </div>
+    <button class="btn btn-primary" onclick="saveProfile()" style="width:100%;justify-content:center">
+      <svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Save Changes
+    </button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+async function load(){
+  const [d, stats] = await Promise.all([api('/api/my-profile'), api('/api/my-stats')]);
+  if(!d){
+    document.getElementById('profile-card').innerHTML='<div style="color:var(--text3);padding:1.5rem;text-align:center">Could not load profile.</div>';
+    return;
+  }
+  document.getElementById('ep-phone').value=d.Phone||'';
+  document.getElementById('ep-addr').value=d.Address||'';
+  document.getElementById('ep-med').value=d.Medical||'';
+
+  const initials=(d.Name||'?').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  document.getElementById('profile-card').innerHTML=`
+    <div style="display:flex;align-items:center;gap:1rem;padding:.5rem 0 1.25rem;border-bottom:1px solid var(--gray);margin-bottom:1.1rem">
+      <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--navy));display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:white;flex-shrink:0">${initials}</div>
+      <div>
+        <div style="font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:700;color:var(--navy)">${d.Name}</div>
+        <div style="font-size:.78rem;color:var(--text3);margin-top:.15rem">${d.Email||''}</div>
+        <span class="badge badge-teal" style="margin-top:.35rem;font-size:.7rem">Registered Patient</span>
+      </div>
+    </div>
+    <div>
+      ${pr('Phone', d.Phone)}
+      ${pr('Address', d.Address)}
+      ${pr('Date of Birth', d.DOB ? d.DOB.split('T')[0] : null)}
+      ${pr('Gender', d.Gender)}
+      ${d.Medical ? pr('Medical History', d.Medical.length>60 ? d.Medical.substring(0,60)+'…' : d.Medical) : ''}
+    </div>`;
+
+  // Insurance card
+  const insEl=document.getElementById('ins-content');
+  if(d.InsName){
+    insEl.innerHTML=`
+      <div style="background:var(--teal-pale);border:1px solid var(--teal-border);border-radius:9px;padding:1rem;margin-bottom:.75rem">
+        <div style="font-weight:600;color:var(--navy);margin-bottom:.5rem">${d.InsName}</div>
+        <div style="display:flex;justify-content:space-between;font-size:.78rem;margin-bottom:.4rem">
+          <span style="color:var(--text3)">Coverage Rate</span>
+          <span style="font-weight:700;color:var(--teal)">${d.Coverage}%</span>
+        </div>
+        <div class="progress-track" style="height:6px">
+          <div class="progress-bar" style="width:${d.Coverage}%;background:var(--teal)"></div>
+        </div>
+        <div style="font-size:.72rem;color:var(--text3);margin-top:.4rem">Discount applied automatically at checkout</div>
+      </div>`;
+  } else {
+    insEl.innerHTML='<div style="color:var(--text3);font-size:.845rem">No insurance plan linked. Contact your branch manager to add coverage.</div>';
+  }
+
+  // Stats — use /api/my-stats (efficient, counts only)
+  const spent = parseFloat(stats?.total_spent || 0);
+  const orders = parseInt(stats?.total_orders || 0);
+  const lastOrder = stats?.last_order ? stats.last_order.split('T')[0] : null;
+  document.getElementById('stats-content').innerHTML=`
+    ${sr('Total Orders', orders)}
+    ${sr('Total Spent', '₪'+spent.toFixed(2))}
+    ${sr('Average Order', orders ? '₪'+(spent/orders).toFixed(2) : '₪0.00')}
+    ${lastOrder ? sr('Last Order', lastOrder) : ''}
+    ${sr('Account Status', '<span class="badge badge-green" style="font-size:.7rem">Active</span>')}`;
+}
+
+function pr(label, val){
+  return`<div class="pf-row">
+    <span class="pf-label">${label}</span>
+    <span class="pf-val">${val||'<span style="color:var(--text3)">Not provided</span>'}</span>
+  </div>`;
+}
+function sr(label, val){
+  return`<div class="pf-row">
+    <span class="pf-label">${label}</span>
+    <span class="pf-val">${val}</span>
+  </div>`;
+}
+
+async function saveProfile(){
+  const phone=document.getElementById('ep-phone').value.trim();
+  const r=await api('/api/my-profile','PUT',{
+    phone,
+    address:document.getElementById('ep-addr').value.trim(),
+    medical:document.getElementById('ep-med').value.trim(),
+  });
+  if(r.success){toast('Profile updated successfully','ok');load();}
+  else toast(r.message,'err');
+}
+load();
+</script>{% endblock %}
