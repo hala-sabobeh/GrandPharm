@@ -78,22 +78,6 @@ Open **http://localhost:5000**
 - **My Orders** — Order history with per-order item view + cancel
 - **My Profile** — Personal info, medical history, insurance display, account stats
 
-### Technical Fixes Applied
-- `login.html` uses public `/api/public/branches` endpoint during signup (was calling auth-guarded route → 401 error)
-- Insurance module: added **Edit** functionality (was missing; only Add/Delete existed)
-- Order cancellation: new `POST /api/orders/<id>/cancel` endpoint with inventory restoration
-- Customer stats: new `/api/my-stats` endpoint (previously fetched ALL orders for stats — inefficient)
-- Product delete: blocks deletion if product has order history (prevents DB constraint errors)
-- Branch delete: blocks deletion if branch has employees assigned
-- Pharmacist add: checks for duplicate license number before inserting
-- `session.clear()` on login (was missing — stale session data from prior login could persist)
-- Email normalized to lowercase on signup and login
-- Password minimum length (8 chars) enforced on signup
-- Insurance coverage validation (0–100 range) added server-side
-- `api_suppliers` search extended to include email field
-- Trends query excludes cancelled orders from revenue figures
-- `autocommit=False` set explicitly in DB config
-
 ---
 
 ## File Structure
@@ -116,10 +100,10 @@ grandpharm_full_project/
     ├── suppliers.html        Supplier directory CRUD
     ├── pharmacists.html      Staff management CRUD
     ├── branches.html         Branch network CRUD
-    ├── insurance.html        Insurance plans — add/edit/delete ✓
+    ├── insurance.html        Insurance plans — add/edit/delete
     ├── inventory.html        Branch stock levels
     ├── reports.html          Analytics dashboard
     ├── shop.html             Patient medication shop + cart
-    ├── my_orders.html        Patient order history + cancel ✓
-    └── my_profile.html       Patient profile & insurance + stats ✓
+    ├── my_orders.html        Patient order history + cancel
+    └── my_profile.html       Patient profile & insurance + stats
 ```
