@@ -55,6 +55,15 @@ Open **http://localhost:5000**
 
 ---
 
+## Demo Videos
+
+- [Hala Sabobeh — Manager walkthrough](demos/hala-sabobeh-manager.mp4)
+- [Reema Qashoo — Customer walkthrough](demos/reema-qashoo-customer.mp4)
+
+Open either video link on GitHub to watch the walkthrough.
+
+---
+
 ## Login Credentials
 
 | Role     | Email                      | Password    |
