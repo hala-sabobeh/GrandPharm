@@ -59,11 +59,11 @@ Open **http://localhost:5000**
 
 ### Hala Sabobeh — Manager walkthrough
 
-<video src="https://raw.githubusercontent.com/hala-sabobeh/GrandPharm/main/demos/hala-sabobeh-manager.mp4" controls preload="metadata" width="100%"></video>
+![Animated manager walkthrough featuring Hala Sabobeh](demos/hala-sabobeh-manager.gif)
 
 ### Reema Qashoo — Customer walkthrough
 
-<video src="https://raw.githubusercontent.com/hala-sabobeh/GrandPharm/main/demos/reema-qashoo-customer.mp4" controls preload="metadata" width="100%"></video>
+![Animated customer walkthrough featuring Reema Qashoo](demos/reema-qashoo-customer.gif)
 
 ---
 
