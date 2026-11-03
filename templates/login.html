@@ -440,6 +440,7 @@ html, body { min-height:100%; font-family:'Inter',sans-serif; background:var(--d
                 </div>
                 <div class="fg"><label>Office Number</label><input class="fi fi-plain" name="office" placeholder="e.g. RAM-101"></div>
               </div>
+              <div class="fg"><label>Manager Invitation Code *</label><input class="fi fi-plain" type="password" name="manager_signup_code" id="manager-signup-code" autocomplete="off"></div>
               <div class="fg"><label>Work Address</label><input class="fi fi-plain" name="address" placeholder="Branch city, area"></div>
             </div>
             <button type="submit" class="btn" style="margin-top:.5rem">
@@ -494,6 +495,7 @@ function setR(form,role){
   if(form==='signup'){
     document.getElementById('cuex').style.display=role==='customer'?'':'none';
     document.getElementById('mgex').style.display=role==='manager'?'':'none';
+    document.getElementById('manager-signup-code').required=role==='manager';
   }
 }
 async function loadBranches(){

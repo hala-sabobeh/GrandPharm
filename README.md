@@ -19,17 +19,28 @@ cmd /c "mysql -u root -p < grandpharm_db.sql"
 ```
 
 ### 3. Configure environment variables
-Copy `.env.example` to `.env` and fill in your own values (never commit `.env`):
-```bash
-cp .env.example .env
+If `.env` does not exist yet, create it from the template, then add your own
+settings. This local file is ignored by Git and must never be committed. Generate
+a private Flask key and replace the example value before deployment:
+```powershell
+Copy-Item .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
+Fill in your MySQL password and use the generated value for `SECRET_KEY`:
 ```
 SECRET_KEY=replace-with-a-long-random-string
+FLASK_DEBUG=0
+SESSION_COOKIE_SECURE=0
+MANAGER_SIGNUP_CODE=
 DB_HOST=localhost
+DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=your-mysql-password
 DB_NAME=GrandPharmDB
 ```
+Manager account registration is disabled unless you set a private
+`MANAGER_SIGNUP_CODE` in `.env`. Give that code only to authorized staff. For HTTPS
+deployment, set `SESSION_COOKIE_SECURE=1`.
 
 ### 4. Create demo accounts
 ```bash

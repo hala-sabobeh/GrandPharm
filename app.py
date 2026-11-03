@@ -5,7 +5,10 @@ pip install flask pymysql werkzeug
 mysql -u root -p  →  source grandpharm_db.sql
 python app.py   →   http://localhost:5000
 """
-import pymysql, os
+import hmac
+import os
+
+import pymysql
 from pymysql.cursors import DictCursor
 from datetime import datetime, date
 from decimal import Decimal
@@ -21,10 +24,17 @@ app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY')
 if not app.secret_key:
     raise RuntimeError('SECRET_KEY environment variable is not set. See .env.example.')
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+    SESSION_COOKIE_SECURE=os.environ.get('SESSION_COOKIE_SECURE', '0') == '1',
+)
+MANAGER_SIGNUP_CODE = os.environ.get('MANAGER_SIGNUP_CODE', '').strip()
 
 # ── DB config ──────────────────────────────────────────────────
 DB = dict(
     host=os.environ.get('DB_HOST','localhost'),
+    port=int(os.environ.get('DB_PORT', '3306')),
     user=os.environ.get('DB_USER','root'),
     password=os.environ.get('DB_PASSWORD',''),
     database=os.environ.get('DB_NAME','GrandPharmDB'),
@@ -120,6 +130,16 @@ def signup():
     gender  = request.form.get('gender','')
     office  = request.form.get('office','').strip()
     branch  = request.form.get('branch_id') or None
+
+    if role not in ('customer', 'manager'):
+        flash('Invalid account type.','danger')
+        return redirect(url_for('login'))
+
+    if role == 'manager':
+        signup_code = request.form.get('manager_signup_code', '')
+        if not MANAGER_SIGNUP_CODE or not hmac.compare_digest(signup_code, MANAGER_SIGNUP_CODE):
+            flash('Manager registration is disabled or the invitation code is invalid.','danger')
+            return redirect(url_for('login'))
 
     if not all([email,pw,name,phone]):
         flash('Please fill all required fields.','danger')
@@ -772,6 +792,11 @@ def api_order_items(oid):
     if not conn: return err('DB',500)
     try:
         with conn.cursor() as c:
+            c.execute('SELECT CustomerID FROM SalesOrder WHERE OrderID=%s',(oid,))
+            order = c.fetchone()
+            if not order: return err('Order not found',404)
+            if session['role'] == 'customer' and order['CustomerID'] != session.get('cid'):
+                return err('Access denied',403)
             c.execute('''SELECT oi.*,p.Name AS ProductName FROM OrderItem oi
                          JOIN Product p ON oi.ProductID=p.ProductID WHERE oi.OrderID=%s''',(oid,))
             return jsonify(c.fetchall())
@@ -820,14 +845,27 @@ def api_create_order():
     if not items: return err('Add at least one item')
 
     cid      = session.get('cid') if session['role']=='customer' else d.get('customerID') or None
-    bid      = int(d.get('branchID',1))
+    try:
+        bid = int(d.get('branchID',1))
+    except (ValueError, TypeError):
+        return err('Invalid branch')
     payment  = d.get('paymentMethod','Cash')
-    discount = float(d.get('insuranceDiscount',0))
+    if payment not in ('Cash', 'Card', 'Insurance'):
+        return err('Invalid payment method')
 
     conn = db()
     if not conn: return err('DB',500)
     try:
         with conn.cursor() as c:
+            discount = 0
+            if cid:
+                c.execute('''SELECT i.Coverage FROM Customer c
+                             LEFT JOIN Insurance i ON c.InsuranceID=i.InsuranceID
+                             WHERE c.CustomerID=%s''',(cid,))
+                customer_insurance = c.fetchone()
+                if customer_insurance and customer_insurance['Coverage'] is not None:
+                    discount = float(customer_insurance['Coverage'])
+
             # Validate items list for duplicates
             seen_pids = set()
             for item in items:
@@ -1154,4 +1192,3 @@ def public_branches():
 if __name__ == '__main__':
     debug = os.environ.get('FLASK_DEBUG','0') == '1'
     app.run(debug=debug, host='0.0.0.0', port=5000)
-

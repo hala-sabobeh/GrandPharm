@@ -94,9 +94,7 @@ async function openCheckout(){
 async function placeOrder(){
   const items=Object.values(cart);if(!items.length)return;
   const branchId=parseInt(document.getElementById('co-br').value);const payment=document.getElementById('co-pay').value;
-  const insId=parseInt(INS_ID)||0;let insDisc=0;
-  if(insId){const ins=await api('/api/lookup/insurance');const myIns=ins.find(i=>i.InsuranceID===insId);if(myIns)insDisc=myIns.Coverage}
-  const r=await api('/api/orders','POST',{items:items.map(i=>({productID:i.pid,quantity:i.qty})),branchID:branchId,paymentMethod:payment,insuranceDiscount:insDisc});
+  const r=await api('/api/orders','POST',{items:items.map(i=>({productID:i.pid,quantity:i.qty})),branchID:branchId,paymentMethod:payment});
   if(r.success){toast(`Order #${r.id} placed successfully`,'ok');cart={};renderCart();closeM('co-modal');items.forEach(i=>{if(stockMap[i.pid])stockMap[i.pid]=Math.max(0,stockMap[i.pid]-i.qty)});renderShop()}
   else toast(r.message,'err');
 }
