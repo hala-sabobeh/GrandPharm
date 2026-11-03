@@ -57,10 +57,13 @@ Open **http://localhost:5000**
 
 ## Demo Videos
 
-- [Hala Sabobeh — Manager walkthrough](demos/hala-sabobeh-manager.mp4)
-- [Reema Qashoo — Customer walkthrough](demos/reema-qashoo-customer.mp4)
+### Hala Sabobeh — Manager walkthrough
 
-Open either video link on GitHub to watch the walkthrough.
+<video src="https://raw.githubusercontent.com/hala-sabobeh/GrandPharm/main/demos/hala-sabobeh-manager.mp4" controls preload="metadata" width="100%"></video>
+
+### Reema Qashoo — Customer walkthrough
+
+<video src="https://raw.githubusercontent.com/hala-sabobeh/GrandPharm/main/demos/reema-qashoo-customer.mp4" controls preload="metadata" width="100%"></video>
 
 ---
 
